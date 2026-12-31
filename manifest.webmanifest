@@ -1,0 +1,38 @@
+{
+ "name": "মিলিয়ে পড়ি - সিজদা একাডেমি",
+ "short_name": "মিলিয়ে পড়ি",
+ "description": "কুরআনের শব্দ শিখি",
+ "lang": "bn",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "portrait",
+ "background_color": "#fffdfb",
+ "theme_color": "#5a2a78",
+ "icons": [
+  {
+   "src": "miliye-logo-small.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "miliye-logo-small.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  },
+  {
+   "src": "miliye-logo-big.png",
+   "sizes": "1024x1024",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "miliye-logo-big.png",
+   "sizes": "1024x1024",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}
