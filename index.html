@@ -64,6 +64,7 @@ g.done>rect{stroke:#2e9e4a;stroke-width:4}g.pop{animation:pop .45s;transform-box
 body.rec main{padding:6px}body.rec .nav,body.rec .sub,body.rec #bar{display:none}
 body.rec .lesson{min-height:calc(100dvh - 12px - env(safe-area-inset-top) - env(safe-area-inset-bottom));margin:0;display:flex;flex-direction:column}
 body.rec .lesson svg{max-height:calc(100dvh - 235px);margin:auto 0}
+body.rec:not(.auto) #auto{display:none}
 body.rec #done{position:fixed;left:14px;right:14px;bottom:14px;z-index:4}
 .flow{pointer-events:none}.fly,.rain{will-change:transform}
 .brand{justify-content:flex-start;gap:14px;background:#0f2a43;border:0;border-radius:16px;padding:12px 16px;text-align:left;box-shadow:0 4px 12px #0f2a4333;border-bottom:3px solid #c9a24b}
@@ -89,7 +90,7 @@ const bn=n=>String(n).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
 const parts=w=>w.match(/[\u0621-\u064a\u06cc\u0671-\u06d3][^\u0621-\u064a\u06cc\u0671-\u06d3]*/g);
 const col=[['#fce6f1','#f8c9e0','#c0508e'],['#e2effc','#c6e0f8','#4a7fc0'],['#eee8fb','#dccff5','#7a5cb0'],['#e6f6e4','#cdeccb','#4f8f56']];
 const T=(x,y,s,f,c='ar')=>`<text x="${x}" y="${y}" text-anchor="middle" direction="${c?'rtl':'ltr'}" class="${c}" font-size="${f}" fill="#2b2350">${s}</text>`;
-function block(l,n,H=86){const z=Math.min(1.06,Math.max(1,H/86)),bh=Math.min(H-18,H>86?96:80),[bg,fill,line]=col[n%4],h=l.w.length*H+12,cy=h/2,kind=n<7?'start':n<10?'end':'family';
+function block(l,n,H=86){if(l.sura)return surahBlock(l,n,H);const z=Math.min(1.06,Math.max(1,H/86)),bh=Math.min(H-18,H>86?96:80),[bg,fill,line]=col[n%4],h=l.w.length*H+12,cy=h/2,kind=n<7?'start':n<10?'end':'family';
 const key=kind=='start'?parts(l.w[0][0]).slice(0,2).join(''):kind=='end'?l.t.split(' ')[0]:l.t.length<12?l.t:'مثل';
 let s=`<svg viewBox="0 0 360 ${h}" style="background:${bg}"><g data-pt><circle cx="312" cy="${cy}" r="43" fill="${fill}" stroke="${line}" stroke-width="2"/>${T(312,cy+10,l.t.startsWith('আয়াতের')?'ـَتْ':key,(l.t.length<12&&kind=='family'?22:30)*z)}</g>`;
 l.w.forEach((w,i)=>{const y=6+i*H+H/2,p=parts(w[0]);let mid='';
@@ -99,6 +100,28 @@ if(mid){s+=arrow(269,cy,236,y)+`<g data-pt><rect x="168" y="${y-30*z}" width="66
 else s+=arrow(269,cy,144,y);
 s+=`<g data-pt tabindex="0" role="button" data-n="${n}" data-i="${i}"><rect x="6" y="${y-bh/2}" width="136" height="${bh}" rx="30" fill="#fff" stroke="${line}" stroke-width="2"/>${T(74,y+3*z,w[0],30*z)}${T(74,y+31*z,w[1],12*z,'')}</g>`});
 return s+'</svg>'}
+const SURAHS=[[1,"ফাতিহা",["بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِیْمِ ۟","اَلْحَمْدُ لِلّٰهِ رَبِّ الْعٰلَمِیْنَ ۟ۙ","الرَّحْمٰنِ الرَّحِیْمِ ۟ۙ","مٰلِكِ یَوْمِ الدِّیْنِ ۟ؕ","اِیَّاكَ نَعْبُدُ وَاِیَّاكَ نَسْتَعِیْنُ ۟ؕ","اِهْدِنَا الصِّرَاطَ الْمُسْتَقِیْمَ ۟ۙ","صِرَاطَ الَّذِیْنَ اَنْعَمْتَ عَلَیْهِمْ ۙ۬ۦ غَیْرِ الْمَغْضُوْبِ عَلَیْهِمْ وَلَا الضَّآلِّیْنَ ۟۠"]],[105,"ফীল",["اَلَمْ تَرَ كَیْفَ فَعَلَ رَبُّكَ بِاَصْحٰبِ الْفِیْلِ ۟ؕ","اَلَمْ یَجْعَلْ كَیْدَهُمْ فِیْ تَضْلِیْلٍ ۟ۙ","وَّاَرْسَلَ عَلَیْهِمْ طَیْرًا اَبَابِیْلَ ۟ۙ","تَرْمِیْهِمْ بِحِجَارَةٍ مِّنْ سِجِّیْلٍ ۟","فَجَعَلَهُمْ كَعَصْفٍ مَّاْكُوْلٍ ۟۠"]],[106,"কুরাইশ",["لِاِیْلٰفِ قُرَیْشٍ ۟ۙ","اٖلٰفِهِمْ رِحْلَةَ الشِّتَآءِ وَالصَّیْفِ ۟ۚ","فَلْیَعْبُدُوْا رَبَّ هٰذَا الْبَیْتِ ۟ۙ","الَّذِیْۤ اَطْعَمَهُمْ مِّنْ جُوْعٍ ۙ۬ وَّاٰمَنَهُمْ مِّنْ خَوْفٍ ۟۠"]],[107,"মাঊন",["اَرَءَیْتَ الَّذِیْ یُكَذِّبُ بِالدِّیْنِ ۟ؕ","فَذٰلِكَ الَّذِیْ یَدُعُّ الْیَتِیْمَ ۟ۙ","وَلَا یَحُضُّ عَلٰی طَعَامِ الْمِسْكِیْنِ ۟ؕ","فَوَیْلٌ لِّلْمُصَلِّیْنَ ۟ۙ","الَّذِیْنَ هُمْ عَنْ صَلَاتِهِمْ سَاهُوْنَ ۟ۙ","الَّذِیْنَ هُمْ یُرَآءُوْنَ ۟ۙ","وَیَمْنَعُوْنَ الْمَاعُوْنَ ۟۠"]],[108,"কাওসার",["اِنَّاۤ اَعْطَیْنٰكَ الْكَوْثَرَ ۟ؕ","فَصَلِّ لِرَبِّكَ وَانْحَرْ ۟ؕ","اِنَّ شَانِئَكَ هُوَ الْاَبْتَرُ ۟۠"]],[109,"কাফিরূন",["قُلْ یٰۤاَیُّهَا الْكٰفِرُوْنَ ۟ۙ","لَاۤ اَعْبُدُ مَا تَعْبُدُوْنَ ۟ۙ","وَلَاۤ اَنْتُمْ عٰبِدُوْنَ مَاۤ اَعْبُدُ ۟ۚ","وَلَاۤ اَنَا عَابِدٌ مَّا عَبَدْتُّمْ ۟ۙ","وَلَاۤ اَنْتُمْ عٰبِدُوْنَ مَاۤ اَعْبُدُ ۟ؕ","لَكُمْ دِیْنُكُمْ وَلِیَ دِیْنِ ۟۠"]],[110,"নাসর",["اِذَا جَآءَ نَصْرُ اللّٰهِ وَالْفَتْحُ ۟ۙ","وَرَاَیْتَ النَّاسَ یَدْخُلُوْنَ فِیْ دِیْنِ اللّٰهِ اَفْوَاجًا ۟ۙ","فَسَبِّحْ بِحَمْدِ رَبِّكَ وَاسْتَغْفِرْهُ ؔؕ اِنَّهٗ كَانَ تَوَّابًا ۟۠"]],[111,"লাহাব",["تَبَّتْ یَدَاۤ اَبِیْ لَهَبٍ وَّتَبَّ ۟ؕ","مَاۤ اَغْنٰی عَنْهُ مَالُهٗ وَمَا كَسَبَ ۟ؕ","سَیَصْلٰی نَارًا ذَاتَ لَهَبٍ ۟ۚۖ","وَّامْرَاَتُهٗ ؕ حَمَّالَةَ الْحَطَبِ ۟ۚ","فِیْ جِیْدِهَا حَبْلٌ مِّنْ مَّسَدٍ ۟۠"]],[112,"ইখলাস",["قُلْ هُوَ اللّٰهُ اَحَدٌ ۟ۚ","اَللّٰهُ الصَّمَدُ ۟ۚ","لَمْ یَلِدْ ۙ۬ وَلَمْ یُوْلَدْ ۟ۙ","وَلَمْ یَكُنْ لَّهٗ كُفُوًا اَحَدٌ ۟۠"]],[113,"ফালাক",["قُلْ اَعُوْذُ بِرَبِّ الْفَلَقِ ۟ۙ","مِنْ شَرِّ مَا خَلَقَ ۟ۙ","وَمِنْ شَرِّ غَاسِقٍ اِذَا وَقَبَ ۟ۙ","وَمِنْ شَرِّ النَّفّٰثٰتِ فِی الْعُقَدِ ۟ۙ","وَمِنْ شَرِّ حَاسِدٍ اِذَا حَسَدَ ۟۠"]],[114,"নাস",["قُلْ اَعُوْذُ بِرَبِّ النَّاسِ ۟ۙ","مَلِكِ النَّاسِ ۟ۙ","اِلٰهِ النَّاسِ ۟ۙ","مِنْ شَرِّ الْوَسْوَاسِ ۙ۬ الْخَنَّاسِ ۟","الَّذِیْ یُوَسْوِسُ فِیْ صُدُوْرِ النَّاسِ ۟ۙ","مِنَ الْجِنَّةِ وَالنَّاسِ ۟۠"]]];
+const mc=document.createElement('canvas').getContext('2d');
+function wrap(t){mc.font='27px AlQuranIndoPak';const o=[''];t.split(' ').forEach(w=>{const k=(o[o.length-1]+' '+w).trim();mc.measureText(k).width>300&&o[o.length-1]?o.push(w):o[o.length-1]=k});return o}
+const boxH=t=>wrap(t).length*48+18;
+function surahBlock(l,n,H){const line=col[n%4][2],top=l.sura==1?64:118,h0=H==86?0:l.w.length*H+12;
+const lay=F=>{mc.font=F+'px AlQuranIndoPak';const rows=[[]];let used=0;
+l.w.forEach((a,i)=>{const ws=[];a[0].split(/\s+/).forEach(t=>/[\u0621-\u064a\u0671-\u06d3]/.test(t)||!ws.length?ws.push(t):ws[ws.length-1]+=' '+t);
+ws.forEach((t,j)=>{const wd=mc.measureText(t).width+12;if(used+wd>322&&used){rows.push([]);used=0}used+=wd+2;rows[rows.length-1].push({t,wd,i,end:j==ws.length-1})})});return rows};
+let F=h0?48:30,rows=lay(F);while(h0&&F>24&&top+rows.length*F*1.95+34>h0)rows=lay(--F);
+const need=top+rows.length*F*1.95+34,h=Math.max(need,h0),lh=Math.min(F*2.5,(h-top-34)/rows.length),card=rows.length*lh+20,y0=top+(h-top-12-card)/2;
+let s=`<svg viewBox="0 0 360 ${h}" style="background:#fdf3d8"><rect x="4" y="4" width="352" height="${h-8}" rx="20" fill="none" stroke="#c9a24b" stroke-width="3"/><g data-pt><rect x="66" y="10" width="228" height="46" rx="23" fill="#ffd45c" stroke="#5a2a78" stroke-width="3"/>${T(180,41,'সূরা '+l.name,22,'')}</g>${T(38,42,'❁',28,'')}${T(322,42,'❁',28,'')}`;
+if(l.sura!=1)s+=T(180,97,L.bism,29);
+s+=`<rect x="10" y="${y0}" width="340" height="${card}" rx="18" fill="#fff" stroke="${line}" stroke-width="3"/><rect x="15" y="${y0+5}" width="330" height="${card-10}" rx="14" fill="none" stroke="#c9a24b" stroke-width="1"/>`;
+rows.forEach((r,k)=>{let x=180+r.reduce((p,q)=>p+q.wd+2,-2)/2;const y=y0+10+k*lh;
+if(k)s+=`<path d="M40 ${y}H320" stroke="#e6d3a3" stroke-dasharray="2 5"/>`;
+r.forEach(q=>{x-=q.wd;s+=`<g data-pt tabindex="0" role="button"${q.end?` data-n="${n}" data-i="${q.i}"`:''}><rect x="${x}" y="${y+(lh-F*1.75)/2}" width="${q.wd}" height="${F*1.75}" rx="14" fill="#fff"/>${T(x+q.wd/2,y+lh/2+F/3,q.t,F)}</g>`;x-=2})});
+return s+'</svg>'}
+document.fonts.load('27px AlQuranIndoPak').then(()=>{L.bism=SURAHS[0][2][0].replace(/\s+[۝۞۟].*$/,'');
+SURAHS.forEach(([no,name,ay])=>{const pg=[[]];let used=0;const max=no==1?400:360;
+ay.forEach((t,i)=>{const h=boxH(t)+8;if(used+h>max&&pg[pg.length-1].length){pg.push([]);used=0}used+=h;pg[pg.length-1].push([t,'আয়াত '+bn(i+1),no+':'+(i+1),t])});
+pg.forEach((w,j)=>L.push({sura:no,name,w,t:'সূরা '+name+(pg.length>1?` (${bn(j+1)}/${bn(pg.length)})`:'')}))});
+dispatchEvent(new Event('hashchange'))});
 const pages=[['অংশ জোড়া দিয়ে শব্দ পড়ি','ডানের গোল পড়ো, তারপর মাঝেরটি, তারপর পুরো শব্দ।',[0,1]],['অংশ জোড়া দিয়ে শব্দ পড়ি','একই শুরু, শেষ আলাদা।',[2,3]],['অংশ জোড়া দিয়ে শব্দ পড়ি','একই শুরু, শেষ আলাদা।',[4,5,6]],['শেষে মিল','আগে মাঝের অংশ, তারপর গোলের অংশ পড়ো।',[7,8,9]],['হরকত দেখে পড়ি','অক্ষরে মিল, কিন্তু পড়া আর অর্থ আলাদা।',[10,11,12]],['হরকত দেখে পড়ি','ভালো করে হরকত দেখো।',[13,14,15,16]],['আয়াতের শেষে মিল','শেষের ধ্বনি শুনে শুনে পড়ো।',[17,18]]];
 const m=document.getElementById('app'),a=document.getElementById('aya');
 const title=n=>n<7?`একই শুরু: <bdi class="ar">${parts(L[n].w[0][0]).slice(0,2).join('')}</bdi>`:n<10?`শেষে মিল: <bdi class="ar">${L[n].t.split(' ')[0]}</bdi>`:n<17?`হরকতের পার্থক্য: <bdi class="ar">${L[n].t}</bdi>`:L[n].t;
@@ -109,12 +132,14 @@ const tf=`translate(${x}px,${y}px) rotate(${f}deg)`;if(!st.classList.contains('s
 const off=()=>{st.classList.remove('show');bar.hidden=true;a.hidden=true;cur&&cur.classList.remove('lit')};
 bar.children[1].onclick=off;addEventListener('resize',off);
 bar.children[0].onclick=()=>{const w=L[cur.dataset.n].w[cur.dataset.i];a.innerHTML=`<p class="ar">${w[3]}</p><div>${w[0]}: ${w[1]} (${bn(w[2])})</div><button>বন্ধ করো</button>`;a.hidden=false;a.querySelector('button').onclick=()=>a.hidden=true};
+let tab=0;const cat=l=>l.dua?2:l.sura?1:0;
 function view(){off();if(!location.hash.slice(1))document.body.classList.remove('rec');document.querySelectorAll('#yay,.fly').forEach(e=>e.remove());const n=location.hash.slice(1);
-if(n===''||!L[+n.slice(1)-1]){m.innerHTML='<section class="pg"><div class="brand"><span>س</span><div><b>সিজদা একাডেমি</b><small>মিলিয়ে পড়ি • কুরআনের শব্দ শিখি</small></div></div><h1>মিলিয়ে পড়ি</h1><p class="sub">একটি শিরোনামে চাপ দাও</p><div class="dash">'+L.map((l,i)=>`<button data-go="p${i+1}" style="background:${col[i%4][1]}"><b>${title(i)}</b><span class="ar">${l.w.slice(0,3).map(w=>w[0]).join('، ')}</span></button>`).join('')+'</div></section>'}
-else{const i=+n.slice(1)-1,nav=(j,t)=>L[j]?`<button data-go="p${j+1}">${t}</button>`:'<span></span>';
+if(n===''||!L[+n.slice(1)-1]){m.innerHTML='<section class="pg"><div class="brand"><span>س</span><div><b>সিজদা একাডেমি</b><small>মিলিয়ে পড়ি • কুরআনের শব্দ শিখি</small></div></div><h1>মিলিয়ে পড়ি</h1><p class="sub">একটি বিভাগ বেছে নাও</p><div style="display:flex;gap:8px">'+['📗 কায়দা','📖 সূরা','🤲 দোয়া'].map((t,k)=>`<button data-tab="${k}" style="flex:1;font:inherit;font-weight:700;border:2px solid #7a5cb0;border-radius:22px;padding:10px 4px;background:${k==tab?'#5a2a78':'#fff'};color:${k==tab?'#fff':'#5a2a78'}">${t}</button>`).join('')+'</div><div class="dash">'+(L.some(l=>cat(l)==tab)?'':'<p class="sub">শীঘ্রই আসছে</p>')+L.map((l,i)=>cat(l)!=tab?'':`<button data-go="p${i+1}" style="background:${col[i%4][1]}"><b>${title(i)}</b><span class="ar">${l.w.slice(0,3).map(w=>w[0]).join('، ')}</span></button>`).join('')+'</div></section>'}
+else{const i=+n.slice(1)-1;tab=cat(L[i]);const nav=(j,t)=>L[j]?`<button data-go="p${j+1}">${t}</button>`:'<span></span>';
 m.innerHTML=`<div class="nav"><button data-go="">সব শিরোনাম</button><button id="rec">🎬 রেকর্ড মোড</button></div><section class="pg lesson"><div class="brand"><span>س</span><div><b>সিজদা একাডেমি</b><small>মিলিয়ে পড়ি • কুরআনের শব্দ শিখি</small></div></div><p class="sub">📖 শব্দে চাপ দাও আর তারা জমাও!</p><div id="stars">${'<span>☆</span>'.repeat(L[i].w.length)}</div>${block(L[i],i)}</section><div class="nav">${nav(i-1,'আগের পাতা')}${nav(i+1,'পরের পাতা')}</div>`}
 const rc=document.getElementById('rec');if(rc)rc.onclick=()=>{off();document.body.classList.add('rec');scrollTo(0,0);fit()};
 m.querySelectorAll('.brand').forEach(b=>b.onclick=()=>{off();document.body.classList.remove('rec');view()});
+m.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=+b.dataset.tab;view()});
 m.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{location.hash=b.dataset.go});
 bind();scrollTo(0,0)}
 const TTS=window.speechSynthesis;
@@ -218,9 +243,10 @@ window.REC={arm,start,stop};const show=()=>{bar2.hidden=!m.querySelector('.lesso
 const p=document.createElement('div');p.id='auto';document.body.append(p);let timers=[],cd;
 const later=(f,s)=>timers.push(setTimeout(f,s*1000));
 function seq(){const [c,...r]=[...m.querySelectorAll('g[data-pt]')],out=[],i=+location.hash.slice(2)-1;let mid=null;
+if(L[i]&&L[i].sura)return r;
 r.forEach(g=>{if(!g.dataset.n){mid=g;return}const a=[c,mid].filter(Boolean);if(i>=7&&i<10)a.reverse();out.push(...a,g);mid=null});return out}
 function menu(){const n=seq().length;p.hidden=!n;p.innerHTML='<button>▶ ভিডিও বানাও</button>';
-p.firstChild.onclick=e=>{e.stopPropagation();p.innerHTML=[20,30,40].map(t=>`<button data-s="${t}">${bn(t)} সেকেন্ড</button>`).join('')+'<button data-s="0">বাতিল</button>';
+p.firstChild.onclick=e=>{e.stopPropagation();p.innerHTML=((L[+location.hash.slice(2)-1]||{}).sura?[30,60,90]:[20,30,40]).map(t=>`<button data-s="${t}">${bn(t)} সেকেন্ড</button>`).join('')+'<button data-s="0">বাতিল</button>';
 p.querySelectorAll('button').forEach(b=>b.onclick=async ev=>{ev.stopPropagation();if(!+b.dataset.s)return menu();if(await REC.arm())play(+b.dataset.s)})}}
 function end(ok){if(!document.body.classList.contains('auto'))return;timers.forEach(clearTimeout);timers=[];cd&&cd.remove();REC.done=ok===1;REC.stop();document.body.classList.remove('auto','rec');off();menu()}
 function play(total){view();document.body.classList.add('auto','rec');scrollTo(0,0);fit();cd=document.createElement('div');cd.id='cd';document.body.append(cd);
