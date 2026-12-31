@@ -68,6 +68,9 @@ body.rec:not(.auto) #auto{display:none}
 #stars:empty{height:0;padding:0;overflow:hidden}
 body.rec .lesson:has(#stars:empty){padding:13px 13px}body.rec .lesson:has(#stars:empty) svg{margin-top:4px}
 body.rec .lesson:has(#stars:empty){box-shadow:none}
+body.manual,body.manual *{touch-action:none;user-select:none;-webkit-user-select:none}
+body.manual #auto{display:block!important;position:fixed;left:50%;right:auto;bottom:6px;transform:translateX(-50%);z-index:99}
+#auto:not([hidden]){display:flex;flex-direction:row;flex-wrap:wrap;gap:6px;max-width:calc(100vw - 16px)}
 body.rec #done{position:fixed;left:14px;right:14px;bottom:14px;z-index:4}
 .flow{pointer-events:none}.fly,.rain{will-change:transform}
 .brand{justify-content:flex-start;gap:14px;background:#0f2a43;border:0;border-radius:16px;padding:12px 16px;text-align:left;box-shadow:0 4px 12px #0f2a4333;border-bottom:3px solid #c9a24b}
@@ -241,8 +244,12 @@ const input=new M.Input({source:new M.BlobSource(raw),formats:M.ALL_FORMATS});
 const format=raw.type.startsWith('video/mp4')?new M.Mp4OutputFormat({fastStart:'in-memory'}):new M.WebMOutputFormat();
 const output=new M.Output({format,target:new M.BufferTarget()});
 await(await M.Conversion.init({input,output})).execute();
-return{ok:true,blob:new Blob([output.target.buffer],{type:raw.type})}}
+const out=new Blob([output.target.buffer],{type:raw.type});let info='';
+try{const len=async b=>{const i=new M.Input({source:new M.BlobSource(b),formats:M.ALL_FORMATS}),v=await i.getPrimaryVideoTrack(),s=await i.getPrimaryAudioTrack();return[v?await v.computeDuration():0,s?await s.computeDuration():0]};
+const[rv,ra]=await len(raw),[fv]=await len(out);info=`মূল ছবি ${rv.toFixed(1)}, অডিও ${ra.toFixed(1)}, পরে ছবি ${fv.toFixed(1)}`;if(rv-fv>1)return{ok:true,info,blob:raw}}catch(e){info='মাপা যায়নি: '+e.message}
+return{ok:true,info,blob:out}}
 catch(e){console.warn(e);return{ok:false,blob:raw}}}
+let recAt=0,jsErr='';addEventListener('error',e=>jsErr=e.message);
 async function start(){if(!window.MediaRecorder||!cv.captureStream)return say('এই ব্রাউজারে রেকর্ড করা যায় না।');
 go.disabled=true;blob=null;save.hidden=true;say('');let note='';
 try{if(!live())mic=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){mic=null;note='মাইক পাওয়া যায়নি, তাই শব্দ ছাড়া রেকর্ড হচ্ছে।'}
@@ -250,7 +257,7 @@ img=null;base=null;snap();
 draw();const stream=cv.captureStream(30);mic&&mic.getAudioTracks().forEach(t=>stream.addTrack(t));
 const type=['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4;codecs=avc1.4d0028,mp4a.40.2','video/webm;codecs=vp8,opus','video/mp4','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));ext=type.startsWith('video/mp4')?'mp4':'webm';
 const parts2=[];mr=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:6000000,audioBitsPerSecond:128000});mr.ondataavailable=e=>parts2.push(e.data);
-mr.onstop=async()=>{say('ভিডিও তৈরি হচ্ছে…');const fixed=await fixDuration(new Blob(parts2,{type}));blob=fixed.blob;say(fixed.ok?'':'ভিডিওর সময় ঠিক করা যায়নি। ইন্টারনেট চালু করে আবার রেকর্ড করো।');save.hidden=false;if(REC.done){REC.done=false;save.onclick()}};mr.start(1000);go.disabled=false;go.textContent='⏹ রেকর্ড বন্ধ';say(note)}
+mr.onstop=async()=>{const wall=(performance.now()-recAt)/1000,drawn=(last-recAt)/1000;say('ভিডিও তৈরি হচ্ছে…');const fixed=await fixDuration(new Blob(parts2,{type}));blob=fixed.blob;say(`মাপ: রেকর্ড ${wall.toFixed(1)}, আঁকা ${drawn.toFixed(1)}, ${fixed.info||'সময় ঠিক করা যায়নি'}`+(jsErr?', ত্রুটি: '+jsErr:''));save.hidden=false;if(REC.done){REC.done=false;save.onclick()}};recAt=performance.now();jsErr='';mr.start(1000);go.disabled=false;go.textContent='⏹ রেকর্ড বন্ধ';say(note)}
 function stop(){cancelAnimationFrame(raf);mo&&mo.disconnect();mr&&mr.state!='inactive'&&mr.stop();mic&&mic.getTracks().forEach(t=>t.stop());go.textContent='⏺ রেকর্ড শুরু'}
 go.onclick=()=>mr&&mr.state=='recording'?stop():start();
 save.onclick=async()=>{const filename='miliye-pori-'+Date.now()+'.'+ext;try{const d=window.claude&&await window.claude.use('downloads');
@@ -263,15 +270,27 @@ const later=(f,s)=>timers.push(setTimeout(f,s*1000));
 function seq(){const [c,...r]=[...m.querySelectorAll('g[data-pt]')],out=[],i=+location.hash.slice(2)-1;let mid=null;
 if(L[i]&&L[i].sura)return [1];
 r.forEach(g=>{if(!g.dataset.n){mid=g;return}const a=[c,mid].filter(Boolean);if(i>=7&&i<10)a.reverse();out.push(...a,g);mid=null});return out}
-function menu(){const n=seq().length;p.hidden=!n;p.innerHTML='<button>▶ ভিডিও বানাও</button>';
-p.firstChild.onclick=e=>{e.stopPropagation();p.innerHTML=((L[+location.hash.slice(2)-1]||{}).sura?[30,60,90]:[20,30,40]).map(t=>`<button data-s="${t}">${bn(t)} সেকেন্ড</button>`).join('')+'<button data-s="0">বাতিল</button>';
+function menu(){const n=seq().length;p.hidden=!n;if((L[+location.hash.slice(2)-1]||{}).sura){p.innerHTML='<button>⏺ রেকর্ড শুরু</button>';p.firstChild.onclick=async ev=>{ev.stopPropagation();if(await REC.arm())manual()};return}
+p.innerHTML='<button>▶ ভিডিও বানাও</button>';
+p.firstChild.onclick=e=>{e.stopPropagation();p.innerHTML=[20,25,30,35,40,45,50,55,60,75,90].map(t=>`<button data-s="${t}">${bn(t)} সেকেন্ড</button>`).join('')+'<button data-s="0">বাতিল</button>';
 p.querySelectorAll('button').forEach(b=>b.onclick=async ev=>{ev.stopPropagation();if(!+b.dataset.s)return menu();if(await REC.arm())play(+b.dataset.s)})}}
-function end(ok){if(!document.body.classList.contains('auto'))return;timers.forEach(clearTimeout);timers=[];cd&&cd.remove();REC.done=ok===1;REC.stop();document.body.classList.remove('auto','rec');off();menu()}
+let mf,drop;
+function manual(){view();document.body.classList.add('auto','rec','manual');scrollTo(0,0);fit();p.hidden=false;p.innerHTML='<button>⏹ শেষ করো</button>';bar.hidden=true;
+const b=m.querySelectorAll('.lesson svg text')[1].getBoundingClientRect();let tx=b.right-10,ty=b.bottom-4+scrollY,x=tx,y=ty,last=null;
+st.style.transition='none';
+const draw=()=>{x+=(tx-x)*.3;y+=(ty-y)*.3;st.classList.add('show');st.style.transform=`translate(${x}px,${y}px) rotate(20deg) scale(.6)`;mf=requestAnimationFrame(draw)};draw();
+const down=e=>{if(!p.contains(e.target))last=[e.pointerId,e.clientX,e.clientY]},
+move=e=>{if(!last||e.pointerId!=last[0])return;tx=Math.max(0,Math.min(innerWidth,tx+e.clientX-last[1]));ty=Math.max(0,Math.min(innerHeight+scrollY,ty+e.clientY-last[2]));last=[e.pointerId,e.clientX,e.clientY]},
+up=()=>last=null,ev={pointerdown:down,pointermove:move,pointerup:up,pointercancel:up};
+for(const k in ev)addEventListener(k,ev[k]);
+drop=()=>{cancelAnimationFrame(mf);for(const k in ev)removeEventListener(k,ev[k]);document.body.classList.remove('manual')};
+REC.start()}
+function end(ok){if(!document.body.classList.contains('auto'))return;timers.forEach(clearTimeout);timers=[];cd&&cd.remove();REC.done=ok===1;REC.stop();drop&&drop();drop=null;document.body.classList.remove('auto','rec');off();menu()}
 function play(total){view();document.body.classList.add('auto','rec');scrollTo(0,0);fit();cd=document.createElement('div');cd.id='cd';document.body.append(cd);
 [3,2,1].forEach((v,i)=>later(()=>cd.textContent=bn(v),i));later(()=>cd.remove(),3);later(()=>REC.start(),2.8);
 if((L[+location.hash.slice(2)-1]||{}).sura){later(()=>glide(total-1),3);later(()=>end(1),3+total);return}
 const gs=seq(),sec=(total-1)/gs.length;gs.forEach((g,i)=>later(()=>g.onclick(),3+i*sec));later(()=>end(1),3+gs.length*sec+1)}
-document.addEventListener('click',e=>{if(document.body.classList.contains('auto')){e.stopPropagation();e.preventDefault();end()}},true);
+document.addEventListener('click',e=>{if(document.body.classList.contains('auto')){e.stopPropagation();e.preventDefault();if(!document.body.classList.contains('manual'))end();else if(p.contains(e.target))end(1)}},true);
 addEventListener('hashchange',()=>{end();menu()});menu();
 })();
 </script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script></body></html>
