@@ -192,6 +192,14 @@ txt(a.querySelector('div').textContent,mid(r)[0],r.bottom-20,16,'#2b2350')}
 const live=()=>mic&&mic.getAudioTracks().some(t=>t.readyState=='live');
 async function arm(){try{if(!live())mic=await navigator.mediaDevices.getUserMedia({audio:true});bar2.classList.remove('err');say('');return true}
 catch(e){mic=null;bar2.classList.add('err');say('মাইক চালু হয়নি ('+e.name+')। Allow দিয়ে আবার চাপ দাও।');return false}}
+async function fixDuration(raw){try{
+const M=await import('https://cdn.jsdelivr.net/npm/mediabunny@1.25.0/+esm');
+const input=new M.Input({source:new M.BlobSource(raw),formats:M.ALL_FORMATS});
+const format=raw.type.startsWith('video/mp4')?new M.Mp4OutputFormat({fastStart:'in-memory'}):new M.WebMOutputFormat();
+const output=new M.Output({format,target:new M.BufferTarget()});
+await(await M.Conversion.init({input,output})).execute();
+return{ok:true,blob:new Blob([output.target.buffer],{type:raw.type})}}
+catch(e){console.warn(e);return{ok:false,blob:raw}}}
 async function start(){if(!window.MediaRecorder||!cv.captureStream)return say('এই ব্রাউজারে রেকর্ড করা যায় না।');
 go.disabled=true;blob=null;save.hidden=true;say('');let note='';
 try{if(!live())mic=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){mic=null;note='মাইক পাওয়া যায়নি, তাই শব্দ ছাড়া রেকর্ড হচ্ছে।'}
@@ -199,7 +207,7 @@ img=null;base=null;snap();
 draw();const stream=cv.captureStream(30);mic&&mic.getAudioTracks().forEach(t=>stream.addTrack(t));
 const type=['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4;codecs=avc1.4d0028,mp4a.40.2','video/webm;codecs=vp8,opus','video/mp4','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));ext=type.startsWith('video/mp4')?'mp4':'webm';
 const parts2=[];mr=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:6000000,audioBitsPerSecond:128000});mr.ondataavailable=e=>parts2.push(e.data);
-mr.onstop=()=>{blob=new Blob(parts2,{type});save.hidden=false;if(REC.done){REC.done=false;save.onclick()}};mr.start(1000);go.disabled=false;go.textContent='⏹ রেকর্ড বন্ধ';say(note)}
+mr.onstop=async()=>{say('ভিডিও তৈরি হচ্ছে…');const fixed=await fixDuration(new Blob(parts2,{type}));blob=fixed.blob;say(fixed.ok?'':'ভিডিওর সময় ঠিক করা যায়নি। ইন্টারনেট চালু করে আবার রেকর্ড করো।');save.hidden=false;if(REC.done){REC.done=false;save.onclick()}};mr.start(1000);go.disabled=false;go.textContent='⏹ রেকর্ড বন্ধ';say(note)}
 function stop(){cancelAnimationFrame(raf);mo&&mo.disconnect();mr&&mr.state!='inactive'&&mr.stop();mic&&mic.getTracks().forEach(t=>t.stop());go.textContent='⏺ রেকর্ড শুরু'}
 go.onclick=()=>mr&&mr.state=='recording'?stop():start();
 save.onclick=async()=>{const filename='miliye-pori-'+Date.now()+'.'+ext;try{const d=window.claude&&await window.claude.use('downloads');
